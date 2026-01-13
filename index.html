@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base-67 Converter</title>
+    <link rel="icon" type="image/svg+xml" href="logo.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --background: #ffffff;
+            --foreground: #09090b;
+            --card: #ffffff;
+            --card-foreground: #09090b;
+            --popover: #ffffff;
+            --popover-foreground: #09090b;
+            --primary: #6c5ce7;
+            --primary-foreground: #fafafa;
+            --secondary: #f4f4f5;
+            --secondary-foreground: #18181b;
+            --muted: #f4f4f5;
+            --muted-foreground: #71717a;
+            --accent: #f4f4f5;
+            --accent-foreground: #18181b;
+            --destructive: #ef4444;
+            --destructive-foreground: #fafafa;
+            --border: #e4e4e7;
+            --input: #e4e4e7;
+            --ring: #6c5ce7;
+            --radius: 0.5rem;
+        }
+
+        .dark {
+            --background: #000000;
+            --foreground: #fafafa;
+            --card: #000000;
+            --card-foreground: #fafafa;
+            --popover: #000000;
+            --popover-foreground: #fafafa;
+            --primary: #6c5ce7;
+            --primary-foreground: #fafafa;
+            --secondary: #1a1a1a;
+            --secondary-foreground: #fafafa;
+            --muted: #1a1a1a;
+            --muted-foreground: #a1a1aa;
+            --accent: #1a1a1a;
+            --accent-foreground: #fafafa;
+            --destructive: #7f1d1d;
+            --destructive-foreground: #fafafa;
+            --border: #2a2a2a;
+            --input: #2a2a2a;
+            --ring: #6c5ce7;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', 'Fira Code', 'Source Code Pro', 'Monaco', 'Menlo', 'Consolas', monospace;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 50%, #f5f7fa 100%);
+            color: var(--foreground);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: color 0.3s ease;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #f0f4ff 0%, #e8ecff 25%, #f5f0ff 50%, #ffe8f5 75%, #f0f4ff 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            z-index: -1;
+        }
+
+        body.dark::before {
+            background: linear-gradient(135deg, #0d0d0d 0%, #1a1a2e 25%, #0d0d1a 50%, #1a0d1a 75%, #0d0d0d 100%);
+        }
+
+        @keyframes gradientShift {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .container {
+            background-color: var(--card);
+            color: var(--card-foreground);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(8px);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .logo {
+            display: block;
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .subtitle {
+            color: var(--muted-foreground);
+            font-size: 14px;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .theme-toggle {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 24px;
+        }
+
+        .theme-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background-color: var(--secondary);
+            color: var(--foreground);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .theme-btn:hover {
+            background-color: var(--accent);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 24px;
+            background-color: var(--secondary);
+            padding: 4px;
+            border-radius: var(--radius);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px 16px;
+            border: none;
+            border-radius: calc(var(--radius) - 2px);
+            background: transparent;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--muted-foreground);
+        }
+
+        .tab.active {
+            background-color: var(--background);
+            color: var(--foreground);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab:hover:not(.active) {
+            color: var(--foreground);
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--foreground);
+        }
+
+        .optional-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .optional-label span {
+            font-weight: normal;
+            color: var(--muted-foreground);
+            font-size: 13px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--input);
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            resize: vertical;
+            min-height: 100px;
+            background-color: var(--background);
+            color: var(--foreground);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--ring);
+            box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+        }
+
+        textarea::placeholder {
+            color: var(--muted-foreground);
+        }
+
+        input[type="password"],
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--input);
+            border-radius: var(--radius);
+            font-size: 14px;
+            background-color: var(--background);
+            color: var(--foreground);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input[type="password"]:focus,
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--ring);
+            box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+        }
+
+        input::placeholder {
+            color: var(--muted-foreground);
+        }
+
+        .convert-btn {
+            width: 100%;
+            padding: 12px 16px;
+            background-color: var(--primary);
+            color: var(--primary-foreground);
+            border: none;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s ease;
+        }
+
+        .convert-btn:hover {
+            opacity: 0.9;
+        }
+
+        .convert-btn:active {
+            transform: scale(0.98);
+        }
+
+        .results, .decode-results {
+            margin-top: 24px;
+            display: none;
+        }
+
+        .results.visible, .decode-results.visible {
+            display: block;
+        }
+
+        .result-group {
+            margin-bottom: 16px;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .result-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--foreground);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .copy-btn {
+            padding: 6px 12px;
+            border-radius: calc(var(--radius) - 2px);
+            border: 1px solid var(--border);
+            background-color: var(--secondary);
+            color: var(--foreground);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .copy-btn:hover {
+            background-color: var(--accent);
+        }
+
+        .copy-btn.copied {
+            background-color: #22c55e;
+            border-color: #22c55e;
+            color: white;
+        }
+
+        .result-output {
+            background-color: var(--secondary);
+            border-radius: var(--radius);
+            padding: 12px 16px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            word-break: break-all;
+            line-height: 1.6;
+            color: var(--foreground);
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+        }
+
+        .meme-output {
+            color: #f97316;
+            font-weight: 500;
+        }
+
+        .decoded-text {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .encrypted-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            background-color: #ef4444;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .info-message {
+            background-color: var(--secondary);
+            color: var(--muted-foreground);
+            padding: 12px 16px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .error-message {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            padding: 12px 16px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            margin-top: 16px;
+            display: none;
+        }
+
+        .error-message.visible {
+            display: block;
+        }
+
+        .dark .error-message {
+            background-color: rgba(239, 68, 68, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="theme-toggle">
+            <button class="theme-btn" id="themeToggle" title="Toggle dark mode">
+                <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2"></path>
+                    <path d="M12 20v2"></path>
+                    <path d="m4.93 4.93 1.41 1.41"></path>
+                    <path d="m17.66 17.66 1.41 1.41"></path>
+                    <path d="M2 12h2"></path>
+                    <path d="M20 12h2"></path>
+                    <path d="m6.34 17.66-1.41 1.41"></path>
+                    <path d="m19.07 4.93-1.41 1.41"></path>
+                </svg>
+                <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                </svg>
+            </button>
+        </div>
+
+        <img src="logo.svg" alt="Base-67 Logo" class="logo">
+        <h1>Base-67</h1>
+        <p class="subtitle">Secure meme-based messaging</p>
+
+        <div class="tabs">
+            <button class="tab active" id="encodeTab">Encode</button>
+            <button class="tab" id="decodeTab">Decode</button>
+        </div>
+
+        <div id="encodeSection">
+            <div class="input-group">
+                <label for="inputText">Message</label>
+                <textarea id="inputText" placeholder="Enter your message..."></textarea>
+            </div>
+
+            <div class="input-group">
+                <label class="optional-label">
+                    Encryption Key
+                    <span>(optional)</span>
+                </label>
+                <input type="password" id="encryptKey" placeholder="Add a key to encrypt">
+            </div>
+
+            <button class="convert-btn" id="convertBtn">Convert to Base-67</button>
+
+            <div class="results" id="results">
+                <div id="encryptInfo" class="info-message" style="display:none">
+                    Message encrypted. Share the key securely.
+                </div>
+
+                <div class="result-group">
+                    <div class="result-header">
+                        <span class="result-label">
+                            Base-67
+                            <span id="encryptedBadge" class="encrypted-badge" style="display:none">ENCRYPTED</span>
+                        </span>
+                        <button class="copy-btn" id="copyMeme">Copy</button>
+                    </div>
+                    <div class="result-output meme-output" id="memeOutput"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="decodeSection" style="display: none;">
+            <div class="input-group">
+                <label for="decodeInput">Encoded Message</label>
+                <textarea id="decodeInput" placeholder="Paste Base-67 message..."></textarea>
+            </div>
+
+            <div class="input-group">
+                <label class="optional-label">
+                    Decryption Key
+                    <span>(if encrypted)</span>
+                </label>
+                <input type="password" id="decryptKey" placeholder="Enter the key">
+            </div>
+
+            <button class="convert-btn" id="decodeBtn">Decode</button>
+
+            <div id="decryptError" class="error-message"></div>
+
+            <div class="decode-results" id="decodeResults">
+                <div class="result-group">
+                    <div class="result-header">
+                        <span class="result-label">Decoded Message</span>
+                        <button class="copy-btn" id="copyDecoded">Copy</button>
+                    </div>
+                    <div class="result-output decoded-text" id="decodedOutput"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function textToBinary(text) {
+            let binary = '';
+            for (let i = 0; i < text.length; i++) {
+                const charCode = text.charCodeAt(i);
+                const binaryChar = charCode.toString(2).padStart(8, '0');
+                binary += binaryChar + ' ';
+            }
+            return binary.trim();
+        }
+
+        function binaryToMeme(binary) {
+            return binary.replace(/0/g, '6').replace(/1/g, '7');
+        }
+
+        function memeToBinary(meme) {
+            return meme.replace(/6/g, '0').replace(/7/g, '1');
+        }
+
+        function binaryToText(binary) {
+            const bytes = binary.split(' ').filter(b => b);
+            let text = '';
+            for (const byte of bytes) {
+                const charCode = parseInt(byte, 2);
+                if (!isNaN(charCode)) {
+                    text += String.fromCharCode(charCode);
+                }
+            }
+            return text;
+        }
+
+        function xorEncrypt(text, key) {
+            if (!key) return text;
+
+            let result = '';
+            for (let i = 0; i < text.length; i++) {
+                const charCode = text.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+                result += String.fromCharCode(charCode);
+            }
+            return result;
+        }
+
+        function copyToClipboard(text, button) {
+            navigator.clipboard.writeText(text).then(() => {
+                button.textContent = 'Copied!';
+                button.classList.add('copied');
+                setTimeout(() => {
+                    button.textContent = 'Copy';
+                    button.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        function setTheme(dark) {
+            document.body.classList.toggle('dark', dark);
+            localStorage.setItem('theme', dark ? 'dark' : 'light');
+            document.getElementById('sunIcon').style.display = dark ? 'block' : 'none';
+            document.getElementById('moonIcon').style.display = dark ? 'none' : 'block';
+        }
+
+        const savedTheme = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        setTheme(savedTheme ? savedTheme === 'dark' : prefersDark);
+
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const isDark = !document.body.classList.contains('dark');
+            setTheme(isDark);
+        });
+
+        document.getElementById('encodeTab').addEventListener('click', () => {
+            document.getElementById('encodeTab').classList.add('active');
+            document.getElementById('decodeTab').classList.remove('active');
+            document.getElementById('encodeSection').style.display = 'block';
+            document.getElementById('decodeSection').style.display = 'none';
+        });
+
+        document.getElementById('decodeTab').addEventListener('click', () => {
+            document.getElementById('decodeTab').classList.add('active');
+            document.getElementById('encodeTab').classList.remove('active');
+            document.getElementById('decodeSection').style.display = 'block';
+            document.getElementById('encodeSection').style.display = 'none';
+        });
+
+        document.getElementById('convertBtn').addEventListener('click', () => {
+            const inputText = document.getElementById('inputText').value;
+            const encryptKey = document.getElementById('encryptKey').value;
+
+            if (!inputText.trim()) {
+                alert('Please enter a message');
+                return;
+            }
+
+            let textToConvert = inputText;
+            const isEncrypted = !!encryptKey;
+
+            if (isEncrypted) {
+                textToConvert = xorEncrypt(inputText, encryptKey);
+                document.getElementById('encryptInfo').style.display = 'block';
+                document.getElementById('encryptedBadge').style.display = 'inline-flex';
+            } else {
+                document.getElementById('encryptInfo').style.display = 'none';
+                document.getElementById('encryptedBadge').style.display = 'none';
+            }
+
+            const binary = textToBinary(textToConvert);
+            const meme = binaryToMeme(binary);
+
+            document.getElementById('memeOutput').textContent = meme;
+            document.getElementById('results').classList.add('visible');
+        });
+
+        document.getElementById('decodeBtn').addEventListener('click', () => {
+            const decodeInput = document.getElementById('decodeInput').value;
+            const decryptKey = document.getElementById('decryptKey').value;
+            const errorDiv = document.getElementById('decryptError');
+
+            if (!decodeInput.trim()) {
+                alert('Please enter an encoded message');
+                return;
+            }
+
+            let decoded = '';
+            let rawDecoded = '';
+
+            try {
+                const memeBinary = memeToBinary(decodeInput);
+                rawDecoded = binaryToText(memeBinary);
+            } catch (e) {
+                errorDiv.textContent = 'Invalid Base-67 format';
+                errorDiv.classList.add('visible');
+                return;
+            }
+
+            if (decryptKey) {
+                try {
+                    decoded = xorEncrypt(rawDecoded, decryptKey);
+                    errorDiv.classList.remove('visible');
+                } catch (e) {
+                    errorDiv.textContent = 'Decryption failed. Wrong key.';
+                    errorDiv.classList.add('visible');
+                    return;
+                }
+            } else {
+                decoded = rawDecoded;
+                errorDiv.classList.remove('visible');
+            }
+
+            document.getElementById('decodedOutput').textContent = decoded;
+            document.getElementById('decodeResults').classList.add('visible');
+        });
+
+        document.getElementById('copyMeme').addEventListener('click', () => {
+            const meme = document.getElementById('memeOutput').textContent;
+            copyToClipboard(meme, document.getElementById('copyMeme'));
+        });
+
+        document.getElementById('copyDecoded').addEventListener('click', () => {
+            const decoded = document.getElementById('decodedOutput').textContent;
+            copyToClipboard(decoded, document.getElementById('copyDecoded'));
+        });
+
+        document.getElementById('inputText').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                document.getElementById('convertBtn').click();
+            }
+        });
+
+        document.getElementById('decodeInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                document.getElementById('decodeBtn').click();
+            }
+        });
+    </script>
+</body>
+</html>
